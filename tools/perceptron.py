@@ -10,7 +10,9 @@ Cycle d'apprentissage :
     4. mise à jour des paramètres
 """
 
+import json
 import math
+import os
 import random
 
 
@@ -102,4 +104,41 @@ class Perceptron:
             if print_every and (epoch % print_every == 0 or epoch == 1):
                 print(f"Epoch {epoch:4d} | erreur = {mean_loss:.6f} | w = {self.w:.4f} | b = {self.b:.4f}")
         return history
+
+    def save(self, path: str) -> None:
+        """
+        Sauvegarde les poids du modèle dans un fichier JSON.
+
+        path : chemin du fichier de destination (ex: "models/perceptron.json")
+               (les dossiers parents sont créés automatiquement)
+        """
+        directory = os.path.dirname(path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        data = {
+            "w": self.w,
+            "b": self.b,
+            "lr": self.lr,
+        }
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        print(f"Modèle sauvegardé dans '{path}' (w = {self.w:.6f}, b = {self.b:.6f})")
+
+    @classmethod
+    def load(cls, path: str) -> "Perceptron":
+        """
+        Charge un modèle précédemment sauvegardé avec save().
+
+        Retourne une nouvelle instance de Perceptron avec les poids chargés.
+        Lève FileNotFoundError si le fichier n'existe pas (lancer main.py d'abord).
+        """
+        if not os.path.exists(path):
+            raise FileNotFoundError(
+                f"Aucun modèle trouvé à '{path}'. Lancez d'abord `python main.py` pour l'entraîner et le sauvegarder."
+            )
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        model = cls(w=data["w"], b=data["b"], lr=data.get("lr", 0.1))
+        print(f"Modèle chargé depuis '{path}' (w = {model.w:.6f}, b = {model.b:.6f})")
+        return model
 

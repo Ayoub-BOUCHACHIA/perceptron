@@ -31,6 +31,13 @@ def main() -> None:
     for x, t in data:
         print(f"x = {x:>2} | cible = {t} | prédiction = {p.predict(x):.3f}")
 
+    # Partie 4 : sauvegarde du modèle entraîné (chargement dans app.py)
+    print()
+    print("=" * 50)
+    print("SAUVEGARDE DU MODÈLE")
+    print("=" * 50)
+    p.save("models/perceptron.json")
+
 
 if __name__ == "__main__":
     main()

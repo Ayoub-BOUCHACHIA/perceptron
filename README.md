@@ -4,6 +4,8 @@ Implémentation pédagogique d'un **perceptron à une seule entrée** avec sigmo
 rétropropagation manuelle (aucune librairie ML : pas de NumPy, pas de PyTorch —
 juste la bibliothèque standard `math`).
 
+![Diagramme d'un perceptron simple](assets/img/perceptron.jpeg)
+
 ## Le modèle
 
 ```
@@ -128,7 +130,7 @@ Le modèle apprend un seuil autour de ~95 °C — cohérent avec l'ébullition d
 }
 ```
 
-## 🔧 Prérequis
+## Prérequis
 
 - Python ≥ 3.10 (type hints `tuple[float, float]`, `list[...]`)
 - Aucune dépendance externe

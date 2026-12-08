@@ -20,14 +20,15 @@ def main() -> None:
     # Prédictions sur les données d'entraînement (vérification)
     print()
     print("Prédictions sur les données connues :")
-    data = [(-2, 0), (-1, 0), (1, 1), (2, 1)]
+    
+    data = [(20, 0), (50, 0), (85, 0), (100, 1),(110, 1), (120, 1)]
     for x, t in data:
         print(f"x = {x:>2} | cible = {t} | prédiction = {p.predict(x):.3f}")
 
     # Prédictions sur de nouvelles valeurs
     print()
     print("Prédictions sur de nouvelles valeurs :")
-    for x in [-3.0, -0.5, 0.5, 3.0]:
+    for x in [0, 30, 60, 90, 150]:
         y_hat = p.predict(x)
         classe = 1 if y_hat >= 0.5 else 0
         print(f"x = {x:>4} | ŷ = {y_hat:.4f} | classe = {classe}")

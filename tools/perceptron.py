@@ -27,22 +27,48 @@ def loss(y_hat: float, target: float) -> float:
 
 
 class Perceptron:
-    def __init__(self, w: float = None, b: float = 0.0, lr: float = 0.1, seed: int = None):
+    def __init__(self, w: float = None, b: float = 0.0, lr: float = 0.1, seed: int = None,
+                 x_mean: float = 0.0, x_std: float = 1.0):
         """
-        w    : poids initial (aléatoire si None)
-        b    : biais initial
-        lr   : taux d'apprentissage η (hyperparamètre)
-        seed : graine pour rendre l'initialisation aléatoire reproductible
+        w      : poids initial (aléatoire si None)
+        b      : biais initial
+        lr     : taux d'apprentissage η (hyperparamètre)
+        seed   : graine pour rendre l'initialisation aléatoire reproductible
+        x_mean : moyenne des entrées (normalisation, voir from_data)
+        x_std  : écart-type des entrées (normalisation, voir from_data)
         """
         if seed is not None:
             random.seed(seed)
         self.w = w if w is not None else random.uniform(-1, 1)
         self.b = b
         self.lr = lr
+        self.x_mean = x_mean
+        self.x_std = x_std if x_std > 0 else 1.0  # évite la division par zéro
+
+    @classmethod
+    def from_data(cls, data: list[tuple[float, float]], **kwargs) -> "Perceptron":
+        """
+        Crée un Perceptron en calculant automatiquement la normalisation
+        (moyenne / écart-type) à partir des x du jeu de données.
+
+        Indispensable quand les x sont grands (ex: températures 20-120) :
+        sans normalisation, z = w*x + b sature la sigmoïde et le gradient
+        devient nul -> le modèle n'apprend plus rien.
+        """
+        xs = [x for x, _ in data]
+        mean = sum(xs) / len(xs)
+        var = sum((x - mean) ** 2 for x in xs) / len(xs)
+        std = math.sqrt(var)
+        return cls(x_mean=mean, x_std=std, **kwargs)
+
+    def _normalize(self, x: float) -> float:
+        """Normalise l'entrée : x_norm = (x - mean) / std."""
+        return (x - self.x_mean) / self.x_std
 
     def forward(self, x: float) -> tuple[float, float]:
-        """Retourne (z, ŷ)."""
-        z = self.w * x + self.b
+        """Retourne (z, ŷ). L'entrée x (brute) est normalisée en interne."""
+        x_norm = self._normalize(x)
+        z = self.w * x_norm + self.b
         y_hat = sigmoid(z)
         return z, y_hat
 
@@ -54,11 +80,12 @@ class Perceptron:
         dL_dyhat = y_hat - target          # dérivée de ½(ŷ - t)²
         dyhat_dz = y_hat * (1.0 - y_hat)   # σ'(z) = ŷ(1 - ŷ)
         delta = dL_dyhat * dyhat_dz        # δ = dL/dz
+        x_norm = self._normalize(x)
         return {
             "dL_dyhat": dL_dyhat,
             "dyhat_dz": dyhat_dz,
             "delta": delta,
-            "dL_dw": delta * x,            # dz/dw = x
+            "dL_dw": delta * x_norm,       # dz/dw = x_norm
             "dL_db": delta,                # dz/db = 1
         }
 
@@ -119,6 +146,8 @@ class Perceptron:
             "w": self.w,
             "b": self.b,
             "lr": self.lr,
+            "x_mean": self.x_mean,
+            "x_std": self.x_std,
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
@@ -138,7 +167,13 @@ class Perceptron:
             )
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        model = cls(w=data["w"], b=data["b"], lr=data.get("lr", 0.1))
+        model = cls(
+            w=data["w"],
+            b=data["b"],
+            lr=data.get("lr", 0.1),
+            x_mean=data.get("x_mean", 0.0),
+            x_std=data.get("x_std", 1.0),
+        )
         print(f"Modèle chargé depuis '{path}' (w = {model.w:.6f}, b = {model.b:.6f})")
         return model
 
